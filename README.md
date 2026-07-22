@@ -22,17 +22,29 @@ Mastering all fundamental Selenium WebDriver operations:
 - Screenshots
 - Cookies
 
-### Phase 2: Pytest Features 🔄 (In Progress)
-Professional test framework features using pytest.
+### Phase 2: Pytest Features ✅ (Complete)
+Professional test framework features:
+- Fixtures (setup/teardown)
+- Parametrization (data-driven tests)
+- Markers (smoke, regression)
+- conftest.py (shared fixtures)
+- HTML Reports
 
-### Phase 3: Production POM Framework 🔄 (In Progress)
-Complete Page Object Model framework with reporting, CI/CD, and Docker.
+### Phase 3: Production POM Framework ✅ (Complete)
+Enterprise-grade test automation:
+- Page Object Model (BasePage, LoginPage, DashboardPage, CartPage, CheckoutPage)
+- Allure reporting with screenshots
+- Parallel execution (pytest-xdist)
+- Cross-browser support (Chrome, Firefox, Edge)
+- 10 end-to-end test scenarios
+- CI/CD ready
 
 ## 🛠️ Tech Stack
 - Python 3.14
 - Selenium 4.46
 - Pytest 9.1
-- Chrome WebDriver
+- Allure 2.16
+- webdriver-manager 4.0
 
 ## 🚀 How to Run
 
@@ -40,8 +52,15 @@ Complete Page Object Model framework with reporting, CI/CD, and Docker.
 # Activate virtual environment
 venv\Scripts\activate
 
-# Run all Phase 1 tests
-pytest phase1_basics/ -v
+# Run all Phase 3 tests
+cd phase3_framework
+pytest tests/ -v
 
-# Run specific module
-pytest phase1_basics/test_01_locators.py -v
+# Run with parallel execution
+pytest tests/ -v -n auto
+
+# Run only smoke tests
+pytest tests/ -v -m smoke
+
+# Generate Allure report
+pytest tests/ -v --alluredir=reports/allure-results
