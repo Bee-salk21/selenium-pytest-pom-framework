@@ -1,39 +1,92 @@
 import pytest
-from selenium import webdriver
+import allure
+import sys
+import os
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+
+from pages.login_page import LoginPage
+from pages.dashboard_page import DashboardPage
+from pages.cart_page import CartPage
+from pages.checkout_page import CheckoutPage
 from selenium.webdriver.common.by import By
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
 
 
-# This is a FIXTURE - it runs before each test that uses it
-@pytest.fixture
-def driver():
-    print("\n[SETUP] Opening browser...")
-    driver = webdriver.Chrome()
-    driver.get("https://the-internet.herokuapp.com/login")
+@allure.feature("End-to-End Flow")
+class TestEndToEnd:
     
-    yield driver  # This gives the driver to the test
-    
-    print("\n[TEARDOWN] Closing browser...")
-    driver.quit()
+    @allure.title("Complete purchase flow")
+    @pytest.mark.smoke
+    def test_complete_purchase(self, driver):
+        # Login
+        dashboard = LoginPage(driver).open().login("standard_user", "secret_sauce")
+        assert dashboard.is_loaded()
+        
+        # Add products
+        dashboard.add_product_to_cart(DashboardPage.PRODUCT_1_ADD)
+        dashboard.add_product_to_cart(DashboardPage.PRODUCT_2_ADD)
+        assert dashboard.get_cart_count() == 2
+        
+        # Go to cart (click cart icon)
+        driver.find_element(*DashboardPage.CART_BADGE).click()
+        
+        # Proceed to checkout
+        cart = CartPage(driver)
+        cart.proceed_to_checkout()
+        
+        # Wait for checkout page to load
+        WebDriverWait(driver, 10).until(
+            EC.url_contains("checkout-step-one")
+        )
+        
+        # Fill info and complete
+        checkout = CheckoutPage(driver)
+        checkout.fill_shipping_info("John", "Doe", "12345")
+        checkout.continue_checkout()
+        
+        # Wait for checkout step two
+        WebDriverWait(driver, 10).until(
+            EC.url_contains("checkout-step-two")
+        )
+        
+        checkout.finish_order()
+        
+        # Verify success
+        assert "Thank you for your order!" in checkout.get_confirmation_message()
 
+    @allure.title("Add and remove from cart")
+    @pytest.mark.regression
+    def test_add_remove_cart(self, driver):
+        dashboard = LoginPage(driver).open().login("standard_user", "secret_sauce")
+        
+        # Add product
+        dashboard.add_product_to_cart(DashboardPage.PRODUCT_1_ADD)
+        assert dashboard.get_cart_count() == 1
+        
+        # Click cart badge to go to cart
+        driver.find_element(*DashboardPage.CART_BADGE).click()
+        
+        # Remove product
+        cart = CartPage(driver)
+        cart.remove_first_item()
+        
+        # Verify cart is empty
+        assert cart.get_cart_items_count() == 0
 
-# This test USES the fixture - just pass 'driver' as parameter
-def test_login_with_fixture(driver):
-    # 'driver' is already opened and on login page!
-    driver.find_element(By.ID, "username").send_keys("tomsmith")
-    driver.find_element(By.ID, "password").send_keys("SuperSecretPassword!")
-    driver.find_element(By.CLASS_NAME, "radius").click()
-    
-    assert "secure" in driver.current_url
-
-
-# Another test using the same fixture
-def test_login_page_title_with_fixture(driver):
-    # 'driver' is fresh - new browser, new login page
-    # The page title is "The Internet" not "Login Page"
-    assert "The Internet" in driver.title
-
-
-# Third test - same fixture, fresh browser each time
-def test_username_field_exists_with_fixture(driver):
-    username = driver.find_element(By.ID, "username")
-    assert username.is_displayed()
+    @allure.title("Logout functionality")
+    @pytest.mark.regression
+    def test_logout(self, driver):
+        dashboard = LoginPage(driver).open().login("standard_user", "secret_sauce")
+        assert dashboard.is_loaded()
+        
+        dashboard.logout()
+        
+        # After logout, we should be back on login page
+        # Wait for login page to load
+        WebDriverWait(driver, 10).until(
+            EC.presence_of_element_located((By.ID, "login-button"))
+        )
+        
+        login_page = LoginPage(driver)
+        assert login_page.is_on_login_page()
