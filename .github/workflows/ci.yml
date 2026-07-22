@@ -19,11 +19,18 @@ jobs:
         with:
           python-version: '3.12'
       
+      - name: Install Chrome
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y google-chrome-stable
+      
       - name: Install dependencies
         run: |
           pip install -r phase3_framework/requirements.txt
       
       - name: Run tests
+        env:
+          PYTHONPATH: ${{ github.workspace }}/phase3_framework
         run: |
           cd phase3_framework
-          pytest tests/ -v --headless
+          pytest tests/ -v --headless -m "not skip"
